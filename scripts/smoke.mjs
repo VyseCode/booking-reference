@@ -78,7 +78,6 @@ async function main() {
   const setCookie = r.headers.get("set-cookie") ?? "";
   check("login sets httpOnly cookie", /tn_session=/.test(setCookie) && /HttpOnly/i.test(setCookie), setCookie.slice(0, 120));
   assertNoLeak("login", r.text);
-  const travelerId = r.json.data.user.id;
 
   // Duplicate register 409
   r = await req("POST", "/api/auth/register", { name: "Dup", email: "traveler@tripnest.demo", password: "Demo1234!" }, { anon: true });
