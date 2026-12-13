@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { cardBrand, SimulatedPaymentAdapter } from "../../lib/adapters/payment.ts";
+import { cardBrand, SimulatedPaymentAdapter } from "../../lib/adapters/payment";
 
 const adapter = new SimulatedPaymentAdapter();
 const base = { amountCents: 10000, cardholder: "Maya", expiry: "12/28", cvc: "123" };

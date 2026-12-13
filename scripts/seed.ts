@@ -4,6 +4,20 @@
  * updateOne({ seedKey }, { $setOnInsert: doc }, { upsert: true }).
  * Running seed twice is a no-op (counts identical, zero duplicates).
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+// Load .env.local (tsx does not do this automatically outside Next).
+try {
+  const envText = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
+  for (const line of envText.split("\n")) {
+    const m = line.match(/^\s*([A-Z_][A-Z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2];
+  }
+} catch {
+  /* fall through to process env / defaults in lib/env */
+}
+
 import { connectDB, dbName } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { Booking, Itinerary, Property, Review, Room, User, Wishlist } from "@/models";
@@ -168,7 +182,7 @@ async function main() {
   // so the smoke test can post a review through the API.
   const b1 = await upsertBySeedKey(Booking, "booking-seed-1", bookingDoc("booking-seed-1", traveler._id as Types.ObjectId, "lisbon-harbor-lights", "standard", -40, -37, { status: "completed", code: "TN-SEED001", guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
   const b2 = await upsertBySeedKey(Booking, "booking-seed-2", bookingDoc("booking-seed-2", traveler._id as Types.ObjectId, "kyoto-maple-inn", "standard", -25, -22, { status: "completed", code: "TN-SEED002", guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
-  const b3 = await upsertBySeedKey(Booking, "booking-seed-3", bookingDoc("booking-seed-3", traveler._id as Types.ObjectId, "marrakech-riad-saffron", "family", -12, -10, { status: "completed", code: "TN-SEED003", guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
+  await upsertBySeedKey(Booking, "booking-seed-3", bookingDoc("booking-seed-3", traveler._id as Types.ObjectId, "marrakech-riad-saffron", "family", -12, -10, { status: "completed", code: "TN-SEED003", guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
   await upsertBySeedKey(Booking, "booking-seed-4", bookingDoc("booking-seed-4", traveler._id as Types.ObjectId, "barcelona-eixample-hotel", "standard", 14, 17, { status: "confirmed", code: "TN-SEED004", discountBps: 500, guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
   await upsertBySeedKey(Booking, "booking-seed-5", bookingDoc("booking-seed-5", traveler._id as Types.ObjectId, "copenhagen-harbor-hotel", "standard", 30, 32, { status: "cancelled", code: "TN-SEED005", guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
   // Other guests' completed stays (review authors)

@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { loyaltyProgress, nextTier, tierForNights } from "../../lib/domain/loyalty.ts";
-import { personaBoost, personaById, PERSONAS } from "../../lib/domain/travelers.ts";
+import { loyaltyProgress, nextTier, tierForNights } from "../../lib/domain/loyalty";
+import { personaBoost, personaById, PERSONAS } from "../../lib/domain/travelers";
 
 describe("loyalty tiers", () => {
   it("member at 0 nights, no discount", () => {

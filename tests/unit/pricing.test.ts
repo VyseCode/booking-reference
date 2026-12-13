@@ -8,7 +8,7 @@ import {
   nightsBetween,
   rangesOverlap,
   scoreLabel,
-} from "../../lib/domain/pricing.ts";
+} from "../../lib/domain/pricing";
 
 describe("nightsBetween / addDaysISO", () => {
   it("counts nights", () => {

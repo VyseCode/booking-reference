@@ -10,7 +10,7 @@ import {
   registerSchema,
   searchQuerySchema,
   updateProfileSchema,
-} from "../../lib/domain/validation.ts";
+} from "../../lib/domain/validation";
 
 const OID = "507f1f77bcf86cd799439011";
 
