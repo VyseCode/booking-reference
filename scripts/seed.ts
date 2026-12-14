@@ -140,9 +140,9 @@ async function main() {
 
     const policies = ["free", "partial", "none"] as const;
     const roomSpecs = [
-      { suffix: "standard", name: "Standard Double Room", capacity: 2, beds: "1 queen bed", sizeSqm: 24, nightlyCents: spec.baseCents, totalUnits: 4, cancellationPolicy: "free" as const, breakfastIncluded: spec.amenities.includes("breakfast") },
-      { suffix: "family", name: "Family Room with Terrace", capacity: 4, beds: "1 king bed + 2 twin beds", sizeSqm: 42, nightlyCents: Math.round(spec.baseCents * 1.6), totalUnits: 2, cancellationPolicy: policies[Math.floor(rand() * 3)], breakfastIncluded: false },
-      { suffix: "suite", name: "Signature Suite", capacity: 3, beds: "1 king bed", sizeSqm: 55, nightlyCents: Math.round(spec.baseCents * 2.2), totalUnits: 1, cancellationPolicy: "partial" as const, breakfastIncluded: true },
+      { suffix: "standard", name: "Standard Double Room", capacity: 2, beds: "1 queen bed", sizeSqm: 24, nightlyCents: spec.baseCents, totalUnits: 4, cancellationPolicy: "free" as const, breakfastIncluded: spec.amenities.includes("breakfast"), longStayDiscountsEnabled: true },
+      { suffix: "family", name: "Family Room with Terrace", capacity: 4, beds: "1 king bed + 2 twin beds", sizeSqm: 42, nightlyCents: Math.round(spec.baseCents * 1.6), totalUnits: 2, cancellationPolicy: policies[Math.floor(rand() * 3)], breakfastIncluded: false, longStayDiscountsEnabled: true },
+      { suffix: "suite", name: "Signature Suite", capacity: 3, beds: "1 king bed", sizeSqm: 55, nightlyCents: Math.round(spec.baseCents * 2.2), totalUnits: 1, cancellationPolicy: "partial" as const, breakfastIncluded: true, longStayDiscountsEnabled: false },
     ];
     for (const rs of roomSpecs) {
       const key = `room-${spec.key}-${rs.suffix}`;
@@ -150,26 +150,32 @@ async function main() {
         seedKey: key, propertyId: prop._id, name: rs.name, capacity: rs.capacity, beds: rs.beds,
         sizeSqm: rs.sizeSqm, nightlyCents: rs.nightlyCents, totalUnits: rs.totalUnits,
         cancellationPolicy: rs.cancellationPolicy, breakfastIncluded: rs.breakfastIncluded,
+        longStayDiscountsEnabled: rs.longStayDiscountsEnabled,
       });
       roomIdByKey.set(key, room._id as Types.ObjectId);
     }
   }
 
-  function bookingDoc(seedKey: string, userId: Types.ObjectId, propKey: string, roomSuffix: string, inOff: number, outOff: number, opts: { status?: string; guests?: number; roomsCount?: number; code: string; discountBps?: number; guestName: string; guestEmail: string }) {
+  function bookingDoc(seedKey: string, userId: Types.ObjectId, propKey: string, roomSuffix: string, inOff: number, outOff: number, opts: { status?: string; guests?: number; roomsCount?: number; code: string; discountBps?: number; guestName: string; guestEmail: string; isGroupBooking?: boolean; groupLeadName?: string; groupLeadEmail?: string }) {
     const roomKey = `room-${propKey}-${roomSuffix}`;
     const spec = PROPERTIES.find((p) => p.key === propKey)!;
     const nightly = roomSuffix === "standard" ? spec.baseCents : roomSuffix === "family" ? Math.round(spec.baseCents * 1.6) : Math.round(spec.baseCents * 2.2);
     const checkIn = addDaysISO(today, inOff);
     const checkOut = addDaysISO(today, outOff);
-    const price = computePrice({ nightlyCents: nightly, checkIn, checkOut, memberDiscountBps: opts.discountBps ?? 0 });
+    // Suites opt out of long-stay discounts (mirrors the room seed above).
+    const price = computePrice({ nightlyCents: nightly, checkIn, checkOut, memberDiscountBps: opts.discountBps ?? 0, longStayDiscountsEnabled: roomSuffix !== "suite" });
     const rc = opts.roomsCount ?? 1;
     return {
       seedKey, userId, propertyId: propIdByKey.get(propKey), roomId: roomIdByKey.get(roomKey),
       checkIn, checkOut, guests: opts.guests ?? 2, roomsCount: rc,
+      isGroupBooking: opts.isGroupBooking ?? false,
+      groupLeadName: opts.groupLeadName ?? "", groupLeadEmail: opts.groupLeadEmail ?? "",
       guestName: opts.guestName, guestEmail: opts.guestEmail, specialRequests: "",
       status: opts.status ?? "confirmed", confirmationCode: opts.code,
       nightlyCents: nightly, nights: price.nights,
-      subtotalCents: price.subtotalCents * rc, discountCents: price.discountCents * rc,
+      subtotalCents: price.subtotalCents * rc,
+      losDiscountCents: price.losDiscountCents * rc, losTierId: price.losTierId, losDiscountBps: price.losDiscountBps,
+      discountCents: price.discountCents * rc,
       taxesCents: price.taxesCents * rc, serviceFeeCents: price.serviceFeeCents * rc,
       totalCents: price.totalCents * rc, memberDiscountBps: opts.discountBps ?? 0,
       paymentBrand: "Visa", paymentLast4: "4242", authorizationCode: `AUTH-SEED${opts.code}`,
@@ -189,6 +195,8 @@ async function main() {
   const b6 = await upsertBySeedKey(Booking, "booking-seed-6", bookingDoc("booking-seed-6", guest2._id as Types.ObjectId, "lisbon-harbor-lights", "family", -20, -18, { status: "completed", code: "TN-SEED006", guests: 3, guestName: "Jonas Lindqvist", guestEmail: "guest2@tripnest.demo" }));
   const b7 = await upsertBySeedKey(Booking, "booking-seed-7", bookingDoc("booking-seed-7", guest3._id as Types.ObjectId, "kyoto-station-hotel", "standard", -15, -13, { status: "completed", code: "TN-SEED007", guests: 1, guestName: "Priya Nair", guestEmail: "guest3@tripnest.demo" }));
   const b8 = await upsertBySeedKey(Booking, "booking-seed-8", bookingDoc("booking-seed-8", guest2._id as Types.ObjectId, "copenhagen-cozy-cabin", "standard", -8, -6, { status: "completed", code: "TN-SEED008", guests: 2, guestName: "Jonas Lindqvist", guestEmail: "guest2@tripnest.demo" }));
+  // Long-stay demo (issue #7): 30-night monthly-discount stay for the demo traveler.
+  await upsertBySeedKey(Booking, "booking-seed-9", bookingDoc("booking-seed-9", traveler._id as Types.ObjectId, "lisbon-alfama-loft", "standard", 45, 75, { status: "confirmed", code: "TN-SEED009", guests: 2, discountBps: 500, guestName: "Maya Traveler", guestEmail: "traveler@tripnest.demo" }));
 
   // Reviews (b3 intentionally left unreviewed for smoke)
   async function seedReview(seedKey: string, booking: { _id: Types.ObjectId; propertyId: Types.ObjectId }, userId: Types.ObjectId, authorName: string, scores: [number, number, number], title: string, body: string) {
@@ -225,6 +233,17 @@ async function main() {
     wishlist: await Wishlist.countDocuments({ seedKey: { $exists: true } }),
     itineraries: await Itinerary.countDocuments({ seedKey: { $exists: true } }),
   };
+  // Backfill long-stay opt-in on pre-existing seeded rooms (issue #7):
+  // suites stay opted out; standard/family default on. Only fills missing values.
+  await Room.updateMany(
+    { seedKey: { $regex: /-suite$/ }, $or: [{ longStayDiscountsEnabled: { $exists: false } }, { longStayDiscountsEnabled: null }] },
+    { $set: { longStayDiscountsEnabled: false } },
+  );
+  await Room.updateMany(
+    { seedKey: { $exists: true, $not: /-suite$/ }, $or: [{ longStayDiscountsEnabled: { $exists: false } }, { longStayDiscountsEnabled: null }] },
+    { $set: { longStayDiscountsEnabled: true } },
+  );
+
   console.log("Seed complete (idempotent):", JSON.stringify(counts, null, 2));
   console.log("Demo traveler: traveler@tripnest.demo / Demo1234!");
   console.log("Demo partner:  partner@tripnest.demo / Demo1234!");

@@ -36,6 +36,7 @@ export interface RoomDTO {
   totalUnits: number;
   cancellationPolicy: "free" | "partial" | "none";
   breakfastIncluded: boolean;
+  longStayDiscountsEnabled: boolean;
 }
 
 export interface BookingDTO {
@@ -47,6 +48,9 @@ export interface BookingDTO {
   checkOut: string;
   guests: number;
   roomsCount: number;
+  isGroupBooking: boolean;
+  groupLeadName: string;
+  groupLeadEmail: string;
   guestName: string;
   guestEmail: string;
   specialRequests: string;
@@ -55,6 +59,9 @@ export interface BookingDTO {
   nightlyCents: number;
   nights: number;
   subtotalCents: number;
+  losDiscountCents: number;
+  losTierId: string | null;
+  losDiscountBps: number;
   discountCents: number;
   taxesCents: number;
   serviceFeeCents: number;

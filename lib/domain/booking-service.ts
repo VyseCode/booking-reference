@@ -18,6 +18,9 @@ export function toBookingDTO(b: BookingDoc): BookingDTO {
     checkOut: b.checkOut,
     guests: b.guests,
     roomsCount: b.roomsCount,
+    isGroupBooking: b.isGroupBooking ?? false,
+    groupLeadName: b.groupLeadName ?? "",
+    groupLeadEmail: b.groupLeadEmail ?? "",
     guestName: b.guestName,
     guestEmail: b.guestEmail,
     specialRequests: b.specialRequests ?? "",
@@ -26,6 +29,9 @@ export function toBookingDTO(b: BookingDoc): BookingDTO {
     nightlyCents: b.nightlyCents,
     nights: b.nights,
     subtotalCents: b.subtotalCents,
+    losDiscountCents: b.losDiscountCents ?? 0,
+    losTierId: b.losTierId ?? null,
+    losDiscountBps: b.losDiscountBps ?? 0,
     discountCents: b.discountCents,
     taxesCents: b.taxesCents,
     serviceFeeCents: b.serviceFeeCents,
@@ -83,6 +89,9 @@ export interface CreateBookingInput {
   checkOut: string;
   guests: number;
   roomsCount: number;
+  isGroupBooking?: boolean;
+  groupLeadName?: string;
+  groupLeadEmail?: string;
   guestName: string;
   guestEmail: string;
   specialRequests?: string;
@@ -108,11 +117,13 @@ export async function createBooking(userId: string, input: CreateBookingInput): 
     checkIn: input.checkIn,
     checkOut: input.checkOut,
     memberDiscountBps: tier.discountBps,
+    longStayDiscountsEnabled: room.longStayDiscountsEnabled ?? true,
   });
   // roomsCount multiplies the per-room price.
   const totalPrice = {
     ...price,
     subtotalCents: price.subtotalCents * input.roomsCount,
+    losDiscountCents: price.losDiscountCents * input.roomsCount,
     discountCents: price.discountCents * input.roomsCount,
     taxesCents: price.taxesCents * input.roomsCount,
     serviceFeeCents: price.serviceFeeCents * input.roomsCount,
@@ -138,6 +149,9 @@ export async function createBooking(userId: string, input: CreateBookingInput): 
     checkOut: input.checkOut,
     guests: input.guests,
     roomsCount: input.roomsCount,
+    isGroupBooking: input.isGroupBooking ?? false,
+    groupLeadName: input.groupLeadName ?? "",
+    groupLeadEmail: input.groupLeadEmail ?? "",
     guestName: input.guestName,
     guestEmail: input.guestEmail,
     specialRequests: input.specialRequests ?? "",
@@ -146,6 +160,9 @@ export async function createBooking(userId: string, input: CreateBookingInput): 
     nightlyCents: room.nightlyCents,
     nights: totalPrice.nights,
     subtotalCents: totalPrice.subtotalCents,
+    losDiscountCents: totalPrice.losDiscountCents,
+    losTierId: totalPrice.losTierId,
+    losDiscountBps: totalPrice.losDiscountBps,
     discountCents: totalPrice.discountCents,
     taxesCents: totalPrice.taxesCents,
     serviceFeeCents: totalPrice.serviceFeeCents,
@@ -218,6 +235,7 @@ export async function modifyBooking(
     checkIn,
     checkOut,
     memberDiscountBps: booking.memberDiscountBps ?? 0,
+    longStayDiscountsEnabled: room.longStayDiscountsEnabled ?? true,
   });
   const updated = await Booking.findByIdAndUpdate(
     bookingId,
@@ -227,6 +245,9 @@ export async function modifyBooking(
         checkOut,
         nights: price.nights,
         subtotalCents: price.subtotalCents * booking.roomsCount,
+        losDiscountCents: price.losDiscountCents * booking.roomsCount,
+        losTierId: price.losTierId,
+        losDiscountBps: price.losDiscountBps,
         discountCents: price.discountCents * booking.roomsCount,
         taxesCents: price.taxesCents * booking.roomsCount,
         serviceFeeCents: price.serviceFeeCents * booking.roomsCount,

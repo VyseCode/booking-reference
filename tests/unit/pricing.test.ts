@@ -4,7 +4,9 @@ import {
   addDaysISO,
   assessCancellation,
   computePrice,
+  discountedNightlyCents,
   formatMoney,
+  losTierForNights,
   nightsBetween,
   rangesOverlap,
   scoreLabel,
@@ -54,6 +56,76 @@ describe("computePrice", () => {
   it("zero nights yields zero price", () => {
     const p = computePrice({ nightlyCents: 10000, checkIn: "2026-01-01", checkOut: "2026-01-01" });
     assert.equal(p.totalCents, 0);
+  });
+});
+
+describe("long-stay discounts (issue #7)", () => {
+  const at = (nights: number) => computePrice({ nightlyCents: 10000, checkIn: "2026-01-01", checkOut: addDaysISO("2026-01-01", nights) });
+
+  it("tier boundaries: 6 none, 7 weekly, 27 weekly, 28 monthly", () => {
+    assert.equal(losTierForNights(6), null);
+    assert.equal(losTierForNights(7)?.id, "weekly");
+    assert.equal(losTierForNights(27)?.id, "weekly");
+    assert.equal(losTierForNights(28)?.id, "monthly");
+    assert.equal(losTierForNights(90)?.id, "monthly");
+  });
+
+  it("6 nights: no LOS discount", () => {
+    const p = at(6);
+    assert.equal(p.losDiscountCents, 0);
+    assert.equal(p.losTierId, null);
+    assert.equal(p.effectiveNightlyCents, 10000);
+    assert.equal(p.subtotalCents, 60000);
+  });
+
+  it("7 nights: weekly −10% before taxes", () => {
+    const p = at(7);
+    assert.equal(p.losTierId, "weekly");
+    assert.equal(p.losDiscountBps, 1000);
+    assert.equal(p.effectiveNightlyCents, 9000);
+    assert.equal(p.subtotalCents, 63000);
+    assert.equal(p.losDiscountCents, 7000);
+    assert.equal(p.taxesCents, 7560); // 12% of 63000
+    assert.equal(p.totalCents, 63000 + 7560 + 1575);
+  });
+
+  it("27 nights: still weekly −10%", () => {
+    const p = at(27);
+    assert.equal(p.losTierId, "weekly");
+    assert.equal(p.effectiveNightlyCents, 9000);
+    assert.equal(p.subtotalCents, 243000);
+  });
+
+  it("28 nights: monthly −20%", () => {
+    const p = at(28);
+    assert.equal(p.losTierId, "monthly");
+    assert.equal(p.losDiscountBps, 2000);
+    assert.equal(p.effectiveNightlyCents, 8000);
+    assert.equal(p.subtotalCents, 224000);
+    assert.equal(p.losDiscountCents, 56000);
+  });
+
+  it("stacking order: LOS first, then member discount on the reduced subtotal", () => {
+    const p = computePrice({ nightlyCents: 10000, checkIn: "2026-01-01", checkOut: "2026-01-29", memberDiscountBps: 1000 });
+    assert.equal(p.subtotalCents, 224000); // 28 × 8000
+    assert.equal(p.discountCents, 22400); // 10% of 224000
+    assert.equal(p.taxesCents, Math.round(201600 * 0.12));
+    assert.equal(p.totalCents, 201600 + p.taxesCents + p.serviceFeeCents);
+  });
+
+  it("room opt-out disables LOS entirely", () => {
+    const p = computePrice({ nightlyCents: 10000, checkIn: "2026-01-01", checkOut: "2026-01-29", longStayDiscountsEnabled: false });
+    assert.equal(p.losDiscountCents, 0);
+    assert.equal(p.losTierId, null);
+    assert.equal(p.effectiveNightlyCents, 10000);
+    assert.equal(p.subtotalCents, 280000);
+  });
+
+  it("discountedNightlyCents rounds in integer cents", () => {
+    assert.equal(discountedNightlyCents(9999, 7), 8999); // 9999 − round(999.9)
+    assert.equal(discountedNightlyCents(9999, 28), 7999); // 9999 − round(1999.8)
+    assert.equal(discountedNightlyCents(9999, 3), 9999);
+    assert.equal(discountedNightlyCents(9999, 28, false), 9999);
   });
 });
 

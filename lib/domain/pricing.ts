@@ -6,6 +6,34 @@
 export const TAX_RATE_BPS = 1200; // 12% taxes & fees
 export const SERVICE_FEE_BPS = 250; // 2.5% service fee
 
+/**
+ * Length-of-stay discounts (issue #7): fictional pricing tiers applied to the
+ * subtotal before the member discount and taxes. Rooms opt out via
+ * `longStayDiscountsEnabled: false`.
+ */
+export const LOS_TIERS = [
+  { id: "weekly", minNights: 7, discountBps: 1000, label: "Weekly stay discount (7+ nights)" },
+  { id: "monthly", minNights: 28, discountBps: 2000, label: "Monthly stay discount (28+ nights)" },
+] as const;
+
+export type LosTierId = (typeof LOS_TIERS)[number]["id"];
+
+export function losTierForNights(nights: number): (typeof LOS_TIERS)[number] | null {
+  let current: (typeof LOS_TIERS)[number] | null = null;
+  for (const tier of LOS_TIERS) {
+    if (nights >= tier.minNights) current = tier;
+  }
+  return current;
+}
+
+/** Effective nightly cents after the length-of-stay discount for a stay length. */
+export function discountedNightlyCents(nightlyCents: number, nights: number, longStayDiscountsEnabled = true): number {
+  if (!longStayDiscountsEnabled) return nightlyCents;
+  const tier = losTierForNights(nights);
+  if (!tier) return nightlyCents;
+  return nightlyCents - Math.round((nightlyCents * tier.discountBps) / 10_000);
+}
+
 export function nightsBetween(checkInISO: string, checkOutISO: string): number {
   const a = Date.parse(`${checkInISO}T00:00:00Z`);
   const b = Date.parse(`${checkOutISO}T00:00:00Z`);
@@ -31,7 +59,14 @@ export function rangesOverlap(aStart: string, aEnd: string, bStart: string, bEnd
 export interface PriceBreakdown {
   nights: number;
   nightlyCents: number;
+  /** Nightly rate after the length-of-stay discount (equals nightlyCents when no tier applies). */
+  effectiveNightlyCents: number;
   subtotalCents: number;
+  /** Length-of-stay savings in cents (0 when no tier applies or the room opted out). */
+  losDiscountCents: number;
+  losTierId: LosTierId | null;
+  losDiscountBps: number;
+  losLabel: string | null;
   discountCents: number;
   taxesCents: number;
   serviceFeeCents: number;
@@ -44,9 +79,16 @@ export function computePrice(params: {
   checkIn: string;
   checkOut: string;
   memberDiscountBps?: number;
+  longStayDiscountsEnabled?: boolean;
 }): PriceBreakdown {
   const nights = Math.max(0, nightsBetween(params.checkIn, params.checkOut));
-  const subtotalCents = params.nightlyCents * nights;
+  const longStayDiscountsEnabled = params.longStayDiscountsEnabled ?? true;
+  const tier = longStayDiscountsEnabled ? losTierForNights(nights) : null;
+  const losDiscountBps = tier ? tier.discountBps : 0;
+  const effectiveNightlyCents = discountedNightlyCents(params.nightlyCents, nights, longStayDiscountsEnabled);
+  const grossSubtotalCents = params.nightlyCents * nights;
+  const subtotalCents = effectiveNightlyCents * nights;
+  const losDiscountCents = grossSubtotalCents - subtotalCents;
   const memberDiscountBps = params.memberDiscountBps ?? 0;
   const discountCents = Math.round((subtotalCents * memberDiscountBps) / 10_000);
   const taxable = subtotalCents - discountCents;
@@ -55,7 +97,12 @@ export function computePrice(params: {
   return {
     nights,
     nightlyCents: params.nightlyCents,
+    effectiveNightlyCents,
     subtotalCents,
+    losDiscountCents,
+    losTierId: tier ? tier.id : null,
+    losDiscountBps,
+    losLabel: tier ? tier.label : null,
     discountCents,
     taxesCents,
     serviceFeeCents,
