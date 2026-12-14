@@ -168,14 +168,14 @@ function PropertyDetailInner() {
                 <ClockIcon size={18} className="mt-0.5 shrink-0 text-accent" />
                 <div>
                   <p className="font-semibold">Check-in</p>
-                  <p className="text-text-secondary">From 15:00</p>
+                  <p className="text-text-secondary">From {property.checkInTime}</p>
                 </div>
               </div>
               <div className="flex gap-2">
                 <ClockIcon size={18} className="mt-0.5 shrink-0 text-accent" />
                 <div>
                   <p className="font-semibold">Check-out</p>
-                  <p className="text-text-secondary">Until 11:00</p>
+                  <p className="text-text-secondary">Until {property.checkOutTime}</p>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -186,6 +186,45 @@ function PropertyDetailInner() {
                 </div>
               </div>
             </div>
+          </Card>
+
+          <Card className="mt-4 p-5">
+            <h2 className="text-lg font-bold text-text-primary">Good to know</h2>
+            <p className="mt-1 text-xs text-text-muted">Times are shown as local HH:MM at the property (display-only in this demo).</p>
+            <div className="mt-3 grid gap-4 text-sm sm:grid-cols-2">
+              <div>
+                <h3 className="font-semibold text-text-primary">Check-in / check-out</h3>
+                <p className="mt-1 text-text-secondary">
+                  Check-in from <strong className="text-text-primary">{property.checkInTime}</strong> · Check-out until{" "}
+                  <strong className="text-text-primary">{property.checkOutTime}</strong>
+                </p>
+                {property.quietHours ? (
+                  <p className="mt-1 text-text-secondary">
+                    Quiet hours: <strong className="text-text-primary">{property.quietHours}</strong>
+                  </p>
+                ) : null}
+              </div>
+              <div>
+                <h3 className="font-semibold text-text-primary">House rules</h3>
+                {property.houseRules.length ? (
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {property.houseRules.map((rule) => (
+                      <li key={rule} className="flex items-start gap-1.5 text-text-secondary">
+                        <CheckIcon size={14} className="mt-0.5 shrink-0 text-success" /> {rule}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-text-secondary">No specific house rules listed by this property.</p>
+                )}
+              </div>
+            </div>
+            {property.arrivalInstructions ? (
+              <div className="mt-4 rounded-md bg-bg-subtle p-3">
+                <h3 className="text-sm font-semibold text-text-primary">Arrival instructions</h3>
+                <p className="mt-1 text-sm leading-relaxed text-text-secondary">{property.arrivalInstructions}</p>
+              </div>
+            ) : null}
           </Card>
 
           <Card className="mt-4 p-5">

@@ -201,6 +201,18 @@ function BookInner() {
               <dd className="font-semibold">{formatMoney(confirmation.totalCents)} · {confirmation.paymentBrand} •••• {confirmation.paymentLast4}</dd>
             </div>
           </dl>
+          <div className="mt-4 rounded-md bg-bg-subtle p-3 text-sm text-text-secondary">
+            <p className="font-semibold text-text-primary">
+              Arrival · check-in from {detail.property.checkInTime} · check-out until {detail.property.checkOutTime}
+              {detail.property.quietHours ? ` · quiet hours ${detail.property.quietHours}` : ""}
+            </p>
+            {detail.property.arrivalInstructions ? <p className="mt-1 leading-relaxed">{detail.property.arrivalInstructions}</p> : null}
+            {detail.property.houseRules.length ? (
+              <p className="mt-1">
+                <span className="font-semibold text-text-primary">House rules:</span> {detail.property.houseRules.join(" · ")}
+              </p>
+            ) : null}
+          </div>
           <p className="mt-4 flex items-start gap-2 rounded-md bg-success-bg p-3 text-sm text-success">
             <ShieldIcon size={16} className="mt-0.5 shrink-0" /> {assessment.detail}
           </p>

@@ -13,7 +13,7 @@ export async function GET() {
     const propIds = [...new Set(bookings.map((b) => b.propertyId))];
     const roomIds = [...new Set(bookings.map((b) => b.roomId))];
     const [props, rooms] = await Promise.all([
-      Property.find({ _id: { $in: propIds } }).select("name city gradient").lean(),
+      Property.find({ _id: { $in: propIds } }).select("name city gradient checkInTime checkOutTime houseRules arrivalInstructions quietHours").lean(),
       Room.find({ _id: { $in: roomIds } }).select("name cancellationPolicy").lean(),
     ]);
     const propById = new Map(props.map((p) => [String(p._id), p]));
@@ -25,6 +25,12 @@ export async function GET() {
       propertyGradient: propById.get(b.propertyId)?.gradient ?? "",
       roomName: roomById.get(b.roomId)?.name ?? "Room",
       cancellationPolicy: roomById.get(b.roomId)?.cancellationPolicy ?? "free",
+      // Arrival guidance for the booked property (issue #6)
+      checkInTime: propById.get(b.propertyId)?.checkInTime ?? "15:00",
+      checkOutTime: propById.get(b.propertyId)?.checkOutTime ?? "11:00",
+      houseRules: propById.get(b.propertyId)?.houseRules ?? [],
+      arrivalInstructions: propById.get(b.propertyId)?.arrivalInstructions ?? "",
+      quietHours: propById.get(b.propertyId)?.quietHours ?? "",
     }));
     return ok(enriched);
   } catch (err) {
