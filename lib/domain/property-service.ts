@@ -40,6 +40,7 @@ export function toRoomDTO(r: RoomDoc): RoomDTO {
     totalUnits: r.totalUnits,
     cancellationPolicy: r.cancellationPolicy as RoomDTO["cancellationPolicy"],
     breakfastIncluded: r.breakfastIncluded ?? false,
+    longStayDiscountsEnabled: r.longStayDiscountsEnabled ?? true,
   };
 }
 
@@ -391,6 +392,7 @@ export async function createRoom(
     totalUnits: number;
     cancellationPolicy: "free" | "partial" | "none";
     breakfastIncluded: boolean;
+    longStayDiscountsEnabled?: boolean;
   },
 ): Promise<RoomDTO> {
   await connectDB();
@@ -414,6 +416,7 @@ export async function updateRoom(
     totalUnits: number;
     cancellationPolicy: "free" | "partial" | "none";
     breakfastIncluded: boolean;
+    longStayDiscountsEnabled: boolean;
   }>,
 ): Promise<RoomDTO> {
   await connectDB();

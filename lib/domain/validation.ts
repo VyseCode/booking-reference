@@ -74,8 +74,8 @@ export const searchQuerySchema = z
     city: z.string().trim().max(80).optional(),
     checkIn: dateISO.optional(),
     checkOut: dateISO.optional(),
-    guests: z.coerce.number().int().min(1).max(16).default(2),
-    rooms: z.coerce.number().int().min(1).max(8).default(1),
+    guests: z.coerce.number().int().min(1).max(60).default(2),
+    rooms: z.coerce.number().int().min(1).max(30).default(1),
     types: z.string().max(200).optional(),
     amenities: z.string().max(300).optional(),
     minPrice: z.coerce.number().int().min(0).max(10_000_000).optional(),
@@ -126,6 +126,7 @@ export const createRoomSchema = z
     totalUnits: z.number().int().min(1).max(200).default(1),
     cancellationPolicy: z.enum(["free", "partial", "none"]).default("free"),
     breakfastIncluded: z.boolean().default(false),
+    longStayDiscountsEnabled: z.boolean().default(true),
   })
   .strict();
 
@@ -141,10 +142,14 @@ export const createBookingSchema = z
     roomId: objectId,
     checkIn: dateISO,
     checkOut: dateISO,
-    guests: z.number().int().min(1).max(16),
-    roomsCount: z.number().int().min(1).max(8).default(1),
+    guests: z.number().int().min(1).max(60),
+    roomsCount: z.number().int().min(1).max(30).default(1),
     guestName: z.string().trim().min(2).max(80),
     guestEmail: emailSchema,
+    // Group bookings (issue #7): required when roomsCount > 8.
+    isGroupBooking: z.boolean().default(false),
+    groupLeadName: z.string().trim().min(2).max(80).optional(),
+    groupLeadEmail: emailSchema.optional(),
     specialRequests: z.string().trim().max(1000).optional(),
     payment: z
       .object({
@@ -156,7 +161,11 @@ export const createBookingSchema = z
       .strict(),
   })
   .strict()
-  .refine((v) => v.checkOut > v.checkIn, { message: "Check-out must be after check-in", path: ["checkOut"] });
+  .refine((v) => v.checkOut > v.checkIn, { message: "Check-out must be after check-in", path: ["checkOut"] })
+  .refine((v) => v.roomsCount <= 8 || (v.isGroupBooking && Boolean(v.groupLeadName) && Boolean(v.groupLeadEmail)), {
+    message: "Bookings over 8 rooms need group lead name and email",
+    path: ["groupLeadName"],
+  });
 
 export const modifyBookingSchema = z
   .object({

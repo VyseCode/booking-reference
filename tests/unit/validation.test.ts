@@ -92,6 +92,17 @@ describe("createBookingSchema", () => {
   it("rejects client-supplied price fields (strict)", () => {
     assert.equal(createBookingSchema.safeParse({ ...base, totalCents: 1 }).success, false);
   });
+  it("group bookings: >8 rooms require lead name+email (issue #7)", () => {
+    const group = { ...base, roomsCount: 12, guests: 24, isGroupBooking: true, groupLeadName: "Maya Traveler", groupLeadEmail: "maya@example.com" };
+    assert.equal(createBookingSchema.safeParse(group).success, true);
+    assert.equal(createBookingSchema.safeParse({ ...group, groupLeadName: undefined }).success, false);
+    assert.equal(createBookingSchema.safeParse({ ...group, groupLeadEmail: undefined }).success, false);
+    assert.equal(createBookingSchema.safeParse({ ...group, isGroupBooking: false }).success, false);
+    // 8 rooms without group fields still fine; 31 rooms always rejected.
+    assert.equal(createBookingSchema.safeParse({ ...base, roomsCount: 8 }).success, true);
+    assert.equal(createBookingSchema.safeParse({ ...group, roomsCount: 31 }).success, false);
+    assert.equal(createBookingSchema.safeParse({ ...group, guests: 61 }).success, false);
+  });
 });
 
 describe("createReviewSchema", () => {
