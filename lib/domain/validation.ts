@@ -94,6 +94,11 @@ export const searchQuerySchema = z
     path: ["checkOut"],
   });
 
+/** HH:MM 24-hour clock time, e.g. "15:00". Display-only — no timezone conversion. */
+export const timeHHMM = z
+  .string()
+  .regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24-hour)");
+
 export const createPropertySchema = z
   .object({
     name: z.string().trim().min(3).max(120),
@@ -107,6 +112,12 @@ export const createPropertySchema = z
     gradient: z.string().trim().max(120).optional(),
     lat: z.number().min(-90).max(90).optional(),
     lng: z.number().min(-180).max(180).optional(),
+    // Arrival policies (issue #6)
+    checkInTime: timeHHMM.default("15:00"),
+    checkOutTime: timeHHMM.default("11:00"),
+    houseRules: z.array(z.string().trim().min(1).max(120)).max(12).default([]),
+    arrivalInstructions: z.string().trim().max(2000).default(""),
+    quietHours: z.string().trim().max(20).default(""),
   })
   .strict();
 

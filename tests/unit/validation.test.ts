@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import {
   createBookingSchema,
   createItinerarySchema,
+  createPropertySchema,
   createReviewSchema,
   escapeRegex,
   loginSchema,
   passwordSchema,
   registerSchema,
   searchQuerySchema,
+  timeHHMM,
   updateProfileSchema,
 } from "../../lib/domain/validation";
 
@@ -125,6 +127,51 @@ describe("updateProfileSchema", () => {
     assert.equal(updateProfileSchema.safeParse({}).success, false);
     assert.equal(updateProfileSchema.safeParse({ role: "partner" }).success, false);
     assert.equal(updateProfileSchema.safeParse({ name: "New Name" }).success, true);
+  });
+});
+
+describe("timeHHMM (issue #6 arrival policies)", () => {
+  it("accepts valid 24-hour HH:MM times", () => {
+    for (const t of ["00:00", "09:05", "15:00", "23:59"]) {
+      assert.equal(timeHHMM.safeParse(t).success, true, t);
+    }
+  });
+  it("rejects malformed times", () => {
+    for (const t of ["24:00", "15:60", "3pm", "15", "15:0", "15:00:00", "", "ab:cd"]) {
+      assert.equal(timeHHMM.safeParse(t).success, false, t);
+    }
+  });
+});
+
+describe("createPropertySchema arrival policies (issue #6)", () => {
+  const base = {
+    name: "Harbor Lights Hotel", type: "hotel", city: "Lisbon", country: "Portugal",
+    address: "Rua das Flores 12, Baixa",
+    description: "A bright harbor-view hotel two streets from the tram lines with a rooftop terrace.",
+    stars: 4, amenities: ["wifi"],
+  };
+  it("defaults check-in/out times and empty rules/instructions", () => {
+    const r = createPropertySchema.parse(base);
+    assert.equal(r.checkInTime, "15:00");
+    assert.equal(r.checkOutTime, "11:00");
+    assert.deepEqual(r.houseRules, []);
+    assert.equal(r.arrivalInstructions, "");
+    assert.equal(r.quietHours, "");
+  });
+  it("accepts explicit policies", () => {
+    const r = createPropertySchema.parse({
+      ...base, checkInTime: "16:00", checkOutTime: "10:00",
+      houseRules: ["No smoking indoors"], arrivalInstructions: "Lockbox by the door.",
+      quietHours: "22:00–07:00",
+    });
+    assert.equal(r.checkInTime, "16:00");
+    assert.deepEqual(r.houseRules, ["No smoking indoors"]);
+  });
+  it("rejects invalid times and oversized rules", () => {
+    assert.equal(createPropertySchema.safeParse({ ...base, checkInTime: "25:00" }).success, false);
+    assert.equal(createPropertySchema.safeParse({ ...base, checkOutTime: "noon" }).success, false);
+    assert.equal(createPropertySchema.safeParse({ ...base, houseRules: Array(13).fill("rule") }).success, false);
+    assert.equal(createPropertySchema.safeParse({ ...base, houseRules: ["x".repeat(121)] }).success, false);
   });
 });
 

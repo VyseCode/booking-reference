@@ -37,6 +37,85 @@ function mulberry32(seed: number) {
 }
 const rand = mulberry32(42);
 
+/** Deterministic fictional arrival policies per property type (issue #6). */
+function policiesFor(type: string): {
+  checkInTime: string;
+  checkOutTime: string;
+  houseRules: string[];
+  arrivalInstructions: string;
+  quietHours: string;
+} {
+  const base = {
+    checkInTime: "15:00",
+    checkOutTime: "11:00",
+    houseRules: ["No smoking indoors", "Quiet hours after 22:00"],
+    arrivalInstructions:
+      "Check in at the reception desk with your confirmation code. Free parking is available behind the building; the key card is issued at check-in.",
+    quietHours: "22:00–07:00",
+  };
+  switch (type) {
+    case "apartment":
+      return {
+        ...base,
+        checkInTime: "16:00",
+        houseRules: ["No parties or events", "Shoes off indoors please", "Quiet hours after 22:00"],
+        arrivalInstructions:
+          "Self check-in: the lockbox by the front door holds the keys — the code is in your confirmation message. Please lock up and drop the keys back in the lockbox on departure.",
+        quietHours: "22:00–08:00",
+      };
+    case "villa":
+      return {
+        ...base,
+        checkInTime: "16:00",
+        checkOutTime: "10:00",
+        houseRules: ["No parties or events", "Pool towels provided — please do not take them to the beach", "Quiet hours after 23:00"],
+        arrivalInstructions:
+          "The caretaker meets guests at the gate from 16:00. Drive through the olive grove to the house; parking for two cars is beside the pool house.",
+        quietHours: "23:00–08:00",
+      };
+    case "hostel":
+      return {
+        ...base,
+        checkInTime: "14:00",
+        checkOutTime: "10:00",
+        houseRules: ["Quiet hours after 23:00", "No outside alcohol in dorms", "Lockers: bring your own padlock"],
+        arrivalInstructions:
+          "Reception is staffed 08:00–23:00. Show your confirmation at the desk; luggage storage is free in the basement room before check-in.",
+        quietHours: "23:00–07:00",
+      };
+    case "cabin":
+      return {
+        ...base,
+        checkInTime: "16:00",
+        checkOutTime: "10:00",
+        houseRules: ["Wood stove: dry wood only, never leave unattended", "Dogs on leash outdoors", "Quiet hours after 22:00"],
+        arrivalInstructions:
+          "Follow the forest road signs to the cabin. Keys are in the lockbox on the porch (code in your confirmation). Firewood is stacked by the door.",
+        quietHours: "22:00–07:00",
+      };
+    case "riad":
+      return {
+        ...base,
+        houseRules: ["Shoes off in the courtyard lounge", "Rooftop terrace closes at 23:00", "Quiet hours after 22:00"],
+        arrivalInstructions:
+          "A porter meets you at the medina gate — look for the TripNest sign. The riad is a 5-minute walk through the lanes; luggage help is included.",
+        quietHours: "22:00–07:00",
+      };
+    case "resort":
+      return {
+        ...base,
+        checkInTime: "15:00",
+        checkOutTime: "12:00",
+        houseRules: ["Pool hours 08:00–20:00", "Wristbands required in the resort grounds", "Quiet hours after 23:00"],
+        arrivalInstructions:
+          "Check in at the main lobby pavilion. Valet parking is free; golf buggies run to the villas every 10 minutes.",
+        quietHours: "23:00–07:00",
+      };
+    default: // hotel, boutique
+      return base;
+  }
+}
+
 interface PropertySpec {
   key: string;
   name: string;
@@ -134,8 +213,32 @@ async function main() {
       seedKey: `property-${spec.key}`, ownerId: partner._id, name: spec.name, type: spec.type,
       city: spec.city, country: spec.country, address: spec.address, description: spec.description,
       stars: spec.stars, amenities: spec.amenities, gradient: spec.gradient, lat: spec.lat, lng: spec.lng,
-      reviewScore: 0, reviewCount: 0,
+      reviewScore: 0, reviewCount: 0, ...policiesFor(spec.type),
     });
+    // Backfill arrival policies on pre-existing seeded docs (issue #6):
+    // only fills fields that are still empty, so partner edits are never clobbered
+    // and re-running seed stays a no-op.
+    const arrivalPolicies = policiesFor(spec.type);
+    await Property.updateOne(
+      { _id: prop._id, $or: [{ checkInTime: { $exists: false } }, { checkInTime: "" }, { checkInTime: null }] },
+      { $set: { checkInTime: arrivalPolicies.checkInTime } },
+    );
+    await Property.updateOne(
+      { _id: prop._id, $or: [{ checkOutTime: { $exists: false } }, { checkOutTime: "" }, { checkOutTime: null }] },
+      { $set: { checkOutTime: arrivalPolicies.checkOutTime } },
+    );
+    await Property.updateOne(
+      { _id: prop._id, $or: [{ houseRules: { $exists: false } }, { houseRules: { $size: 0 } }] },
+      { $set: { houseRules: arrivalPolicies.houseRules } },
+    );
+    await Property.updateOne(
+      { _id: prop._id, $or: [{ arrivalInstructions: { $exists: false } }, { arrivalInstructions: "" }, { arrivalInstructions: null }] },
+      { $set: { arrivalInstructions: arrivalPolicies.arrivalInstructions } },
+    );
+    await Property.updateOne(
+      { _id: prop._id, $or: [{ quietHours: { $exists: false } }, { quietHours: "" }, { quietHours: null }] },
+      { $set: { quietHours: arrivalPolicies.quietHours } },
+    );
     propIdByKey.set(spec.key, prop._id as Types.ObjectId);
 
     const policies = ["free", "partial", "none"] as const;

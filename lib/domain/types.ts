@@ -21,6 +21,11 @@ export interface PropertyDTO {
   lng?: number;
   reviewScore: number;
   reviewCount: number;
+  checkInTime: string;
+  checkOutTime: string;
+  houseRules: string[];
+  arrivalInstructions: string;
+  quietHours: string;
   ownerId: string;
   createdAt: string;
 }
