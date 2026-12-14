@@ -12,6 +12,8 @@ A Booking.com-style stay-booking product: dark-blue header, big destination/date
 - Filters: property type, price range, star rating, review score, amenities, free cancellation; sort by recommended/price/rating/stars; clamped pagination
 - Property detail: gradient gallery, amenities, check-in/out policies, guest reviews with category averages
 - Rooms with capacity, beds, size, nightly price, units, breakfast flag and cancellation policy
+- Long-stay discounts: 7+ nights −10% (weekly), 28+ nights −20% (monthly), applied server-side before the member discount and taxes, shown as their own line; partners opt rooms in/out
+- Group bookings: up to 30 rooms / 60 guests behind a group path with lead-booker details (required over 8 rooms); capacity validated across all rooms, same per-night availability guard
 - Booking flow: guest details → simulated payment (test cards) → confirmation code; taxes (12%) and service fee (2.5%) computed server-side in integer cents; client-supplied prices rejected
 - Per-night overlap/sold-out guard (409 when a room type is full for any night; back-to-back stays allowed)
 - Trips: upcoming/past/cancelled sections, modify dates (availability re-checked, repriced), cancel with policy-based simulated refunds
@@ -66,7 +68,7 @@ npm run build && npm run start
 
 ## Demo accounts
 
-Seeded counts: 4 users · 22 properties · 66 rooms · 8 bookings · 5 reviews · 2 wishlist entries · 1 itinerary.
+Seeded counts: 4 users · 22 properties · 66 rooms · 9 bookings · 5 reviews · 2 wishlist entries · 1 itinerary. Suites opt out of long-stay discounts, and booking TN-SEED009 is a 30-night monthly-discount stay.
 
 | Email | Password | Role | Try first |
 |---|---|---|---|
