@@ -167,8 +167,8 @@ export function SearchBox({
           </button>
           {guestsOpen ? (
             <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-40 rounded-lg border border-border-subtle bg-white p-4 shadow-pop" role="dialog" aria-label="Guests and rooms">
-              <Stepper label="Adults" value={guests} min={1} max={16} onChange={setGuests} />
-              <Stepper label="Rooms" value={rooms} min={1} max={8} onChange={setRooms} />
+              <Stepper label="Adults" value={guests} min={1} max={60} onChange={setGuests} />
+              <Stepper label="Rooms" value={rooms} min={1} max={30} onChange={setRooms} />
               <Button type="button" variant="secondary" size="sm" className="mt-2 w-full" onClick={() => setGuestsOpen(false)}>
                 Done
               </Button>

@@ -154,6 +154,8 @@ export default function TripsPage() {
             <p className="mt-1 text-[13px] text-text-muted">
               Confirmation <span className="font-semibold text-text-primary">{booking.confirmationCode}</span> · {booking.paymentBrand} •••• {booking.paymentLast4}
               {booking.memberDiscountBps > 0 ? ` · Miles discount ${booking.memberDiscountBps / 100}% applied` : ""}
+              {booking.losDiscountCents > 0 ? ` · Long-stay discount −${formatMoney(booking.losDiscountCents)} applied` : ""}
+              {booking.isGroupBooking ? ` · Group booking (lead: ${booking.groupLeadName})` : ""}
             </p>
             {booking.status === "confirmed" ? (
               <p className="mt-2 flex items-start gap-1.5 text-[13px] text-text-secondary">

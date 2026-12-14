@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
-import { assessCancellation, formatMoney, scoreLabel, todayISO, addDaysISO } from "@/lib/domain/pricing";
+import { assessCancellation, discountedNightlyCents, formatMoney, losTierForNights, scoreLabel, todayISO, addDaysISO } from "@/lib/domain/pricing";
 import type { PropertyDTO, RoomDTO, ReviewDTO } from "@/lib/domain/types";
 import { Badge, Button, Card, Divider, EmptyState, ErrorState, ScoreBadge, Select, Skeleton, Stars } from "@/components/ui";
 import { BedIcon, CalendarIcon, CheckIcon, ChevronLeftIcon, ClockIcon, MapPinIcon, ShieldIcon, UsersIcon } from "@/components/icons";
@@ -224,11 +224,20 @@ function PropertyDetailInner() {
                           </div>
                           <div className="mt-2">{policyBadge(room.cancellationPolicy, checkIn)}</div>
                           <p className="mt-1 text-xs text-text-muted">{assessCancellation({ policy: room.cancellationPolicy, checkIn }).detail}</p>
+                          {room.longStayDiscountsEnabled && nights >= 7 ? (
+                            <p className="mt-1">
+                              <Badge tone="gold">
+                                {losTierForNights(nights)?.label ?? "Long-stay discount"} · {formatMoney(discountedNightlyCents(room.nightlyCents, nights))}/night
+                              </Badge>
+                            </p>
+                          ) : room.longStayDiscountsEnabled ? (
+                            <p className="mt-1 text-xs text-text-muted">Weekly (7+ nights) −10% · Monthly (28+ nights) −20% long-stay discounts apply.</p>
+                          ) : null}
                           {!fits ? <p className="mt-1 text-[13px] font-medium text-danger">Too small for {guests} guests in {roomsCount} room(s) — add a room or pick a bigger one.</p> : null}
                         </div>
                         <div className="text-right">
                           <p className="text-xs text-text-muted">{formatMoney(room.nightlyCents)} / night</p>
-                          <p className="text-lg font-bold text-text-primary">{formatMoney(room.nightlyCents * Math.max(nights, 0) * roomsCount)}</p>
+                          <p className="text-lg font-bold text-text-primary">{formatMoney(discountedNightlyCents(room.nightlyCents, Math.max(nights, 0), room.longStayDiscountsEnabled) * Math.max(nights, 0) * roomsCount)}</p>
                           <p className="text-xs text-text-muted">for {Math.max(nights, 0)} nights · before taxes</p>
                           <button
                             type="button"
@@ -330,7 +339,7 @@ function PropertyDetailInner() {
               <label className="text-[13px] font-medium text-text-secondary">
                 Guests
                 <Select value={guests} onChange={(e) => setGuests(Number(e.target.value))} className="mt-1" aria-label="Guests">
-                  {Array.from({ length: 16 }).map((_, i) => (
+                  {Array.from({ length: 60 }).map((_, i) => (
                     <option key={i + 1} value={i + 1}>{i + 1}</option>
                   ))}
                 </Select>
@@ -338,11 +347,16 @@ function PropertyDetailInner() {
               <label className="text-[13px] font-medium text-text-secondary">
                 Rooms
                 <Select value={roomsCount} onChange={(e) => setRoomsCount(Number(e.target.value))} className="mt-1" aria-label="Rooms">
-                  {Array.from({ length: 8 }).map((_, i) => (
+                  {Array.from({ length: 30 }).map((_, i) => (
                     <option key={i + 1} value={i + 1}>{i + 1}</option>
                   ))}
                 </Select>
               </label>
+              {roomsCount > 8 ? (
+                <p className="col-span-2 text-[13px] font-medium text-warning">
+                  Group booking: you will add a lead booker at checkout (over 8 rooms).
+                </p>
+              ) : null}
             </div>
 
             {selectedRoom ? (
@@ -352,14 +366,20 @@ function PropertyDetailInner() {
                   <span>{formatMoney(selectedRoom.nightlyCents)} × {nights} nights × {roomsCount} room{roomsCount === 1 ? "" : "s"}</span>
                   <span>{formatMoney(selectedRoom.nightlyCents * nights * roomsCount)}</span>
                 </div>
+                {selectedRoom.longStayDiscountsEnabled && losTierForNights(nights) ? (
+                  <div className="mt-1 flex justify-between text-success">
+                    <span>{losTierForNights(nights)?.label}</span>
+                    <span>−{formatMoney((selectedRoom.nightlyCents - discountedNightlyCents(selectedRoom.nightlyCents, nights)) * nights * roomsCount)}</span>
+                  </div>
+                ) : null}
                 <div className="mt-1 flex justify-between text-text-secondary">
                   <span>Taxes & fees (est.)</span>
-                  <span>{formatMoney(Math.round(selectedRoom.nightlyCents * nights * roomsCount * 0.145))}</span>
+                  <span>{formatMoney(Math.round(discountedNightlyCents(selectedRoom.nightlyCents, nights, selectedRoom.longStayDiscountsEnabled) * nights * roomsCount * 0.145))}</span>
                 </div>
                 <Divider className="my-2" />
                 <div className="flex justify-between font-bold text-text-primary">
                   <span>Estimated total</span>
-                  <span>{formatMoney(Math.round(selectedRoom.nightlyCents * nights * roomsCount * 1.145))}</span>
+                  <span>{formatMoney(Math.round(discountedNightlyCents(selectedRoom.nightlyCents, nights, selectedRoom.longStayDiscountsEnabled) * nights * roomsCount * 1.145))}</span>
                 </div>
                 <p className="mt-1 text-xs text-text-muted">Exact taxes and any TripNest Miles discount are calculated at checkout.</p>
               </div>

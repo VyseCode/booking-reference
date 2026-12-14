@@ -20,6 +20,7 @@ interface RoomForm {
   totalUnits: number;
   cancellationPolicy: "free" | "partial" | "none";
   breakfastIncluded: boolean;
+  longStayDiscountsEnabled: boolean;
 }
 
 const EMPTY_FORM: RoomForm = {
@@ -31,6 +32,7 @@ const EMPTY_FORM: RoomForm = {
   totalUnits: 3,
   cancellationPolicy: "free",
   breakfastIncluded: false,
+  longStayDiscountsEnabled: true,
 };
 
 export default function PartnerPropertyPage() {
@@ -82,6 +84,7 @@ export default function PartnerPropertyPage() {
       totalUnits: room.totalUnits,
       cancellationPolicy: room.cancellationPolicy,
       breakfastIncluded: room.breakfastIncluded,
+      longStayDiscountsEnabled: room.longStayDiscountsEnabled,
     });
     setFormError("");
     setRoomModalOpen(true);
@@ -100,6 +103,7 @@ export default function PartnerPropertyPage() {
       totalUnits: form.totalUnits,
       cancellationPolicy: form.cancellationPolicy,
       breakfastIncluded: form.breakfastIncluded,
+      longStayDiscountsEnabled: form.longStayDiscountsEnabled,
     };
     try {
       if (editingRoom) {
@@ -204,6 +208,7 @@ export default function PartnerPropertyPage() {
                     {room.cancellationPolicy === "free" ? "Free cancellation" : room.cancellationPolicy === "partial" ? "Partial refund" : "Non-refundable"}
                   </Badge>
                   {room.breakfastIncluded ? <Badge tone="success">Breakfast included</Badge> : null}
+                  {room.longStayDiscountsEnabled ? <Badge tone="gold">Long-stay discounts on</Badge> : <Badge tone="neutral">Long-stay discounts off</Badge>}
                 </p>
               </div>
               <div className="flex gap-2">
@@ -247,6 +252,10 @@ export default function PartnerPropertyPage() {
           <label className="flex cursor-pointer items-center gap-2.5 text-sm">
             <input type="checkbox" checked={form.breakfastIncluded} onChange={(e) => setForm({ ...form, breakfastIncluded: e.target.checked })} className="h-4.5 w-4.5 accent-accent" />
             Breakfast included
+          </label>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+            <input type="checkbox" checked={form.longStayDiscountsEnabled} onChange={(e) => setForm({ ...form, longStayDiscountsEnabled: e.target.checked })} className="h-4.5 w-4.5 accent-accent" />
+            Long-stay discounts (7+ nights −10%, 28+ nights −20%)
           </label>
           {formError ? <p role="alert" className="text-sm font-medium text-danger">{formError}</p> : null}
           <Divider />

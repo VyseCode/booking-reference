@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
-import { assessCancellation, computePrice, formatMoney } from "@/lib/domain/pricing";
+import { assessCancellation, computePrice, formatMoney, losTierForNights } from "@/lib/domain/pricing";
 import type { BookingDTO, PropertyDTO, RoomDTO } from "@/lib/domain/types";
 import { Badge, Button, Card, Divider, ErrorState, Field, Input, Skeleton, Textarea } from "@/components/ui";
 import { CardIcon, CheckIcon, ShieldIcon } from "@/components/icons";
@@ -33,6 +33,9 @@ function BookInner() {
   const [loadError, setLoadError] = useState("");
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
+  const [isGroupBooking, setIsGroupBooking] = useState(roomsCount > 8);
+  const [groupLeadName, setGroupLeadName] = useState("");
+  const [groupLeadEmail, setGroupLeadEmail] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
   const [cardNumber, setCardNumber] = useState("4242 4242 4242 4242");
   const [cardholder, setCardholder] = useState("");
@@ -67,10 +70,11 @@ function BookInner() {
   const room = useMemo(() => detail?.rooms.find((r) => r.id === roomId) ?? null, [detail, roomId]);
   const price = useMemo(() => {
     if (!room) return null;
-    const p = computePrice({ nightlyCents: room.nightlyCents, checkIn, checkOut });
+    const p = computePrice({ nightlyCents: room.nightlyCents, checkIn, checkOut, longStayDiscountsEnabled: room.longStayDiscountsEnabled });
     return {
       ...p,
       subtotalCents: p.subtotalCents * roomsCount,
+      losDiscountCents: p.losDiscountCents * roomsCount,
       taxesCents: p.taxesCents * roomsCount,
       serviceFeeCents: p.serviceFeeCents * roomsCount,
       totalCents: p.totalCents * roomsCount,
@@ -95,6 +99,9 @@ function BookInner() {
           checkOut,
           guests,
           roomsCount,
+          isGroupBooking,
+          groupLeadName: isGroupBooking ? groupLeadName.trim() || undefined : undefined,
+          groupLeadEmail: isGroupBooking ? groupLeadEmail.trim().toLowerCase() || undefined : undefined,
           guestName: guestNameValue.trim(),
           guestEmail: guestEmailValue.trim().toLowerCase(),
           specialRequests: specialRequests.trim() || undefined,
@@ -196,6 +203,18 @@ function BookInner() {
               <dt className="text-text-muted">Guests</dt>
               <dd className="font-semibold">{confirmation.guests} guests · {confirmation.roomsCount} room(s)</dd>
             </div>
+            {confirmation.isGroupBooking ? (
+              <div>
+                <dt className="text-text-muted">Group lead</dt>
+                <dd className="font-semibold">{confirmation.groupLeadName} ({confirmation.groupLeadEmail})</dd>
+              </div>
+            ) : null}
+            {confirmation.losDiscountCents > 0 ? (
+              <div>
+                <dt className="text-text-muted">Long-stay discount</dt>
+                <dd className="font-semibold text-success">−{formatMoney(confirmation.losDiscountCents)} applied</dd>
+              </div>
+            ) : null}
             <div>
               <dt className="text-text-muted">Paid (simulated)</dt>
               <dd className="font-semibold">{formatMoney(confirmation.totalCents)} · {confirmation.paymentBrand} •••• {confirmation.paymentLast4}</dd>
@@ -240,6 +259,27 @@ function BookInner() {
               <Field label="Special requests (optional)" htmlFor="specialRequests" hint="Early check-in, high floor, crib…">
                 <Textarea id="specialRequests" value={specialRequests} onChange={(e) => setSpecialRequests(e.target.value)} />
               </Field>
+            </div>
+            <div className="mt-4 rounded-md bg-bg-subtle p-3">
+              <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-text-primary">
+                <input
+                  type="checkbox"
+                  checked={isGroupBooking}
+                  onChange={(e) => setIsGroupBooking(e.target.checked)}
+                  className="h-4.5 w-4.5 accent-accent"
+                />
+                Booking for a group ({roomsCount} room{roomsCount === 1 ? "" : "s"} · {guests} guests)
+              </label>
+              {isGroupBooking ? (
+                <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                  <Field label="Group lead name" htmlFor="groupLeadName" required hint="One payer for the whole group.">
+                    <Input id="groupLeadName" value={groupLeadName} onChange={(e) => setGroupLeadName(e.target.value)} required autoComplete="name" />
+                  </Field>
+                  <Field label="Group lead email" htmlFor="groupLeadEmail" required>
+                    <Input id="groupLeadEmail" type="email" value={groupLeadEmail} onChange={(e) => setGroupLeadEmail(e.target.value)} required autoComplete="email" />
+                  </Field>
+                </div>
+              ) : null}
             </div>
           </Card>
 
@@ -290,8 +330,14 @@ function BookInner() {
               <dl className="flex flex-col gap-1.5 text-sm">
                 <div className="flex justify-between">
                   <dt className="text-text-secondary">{formatMoney(room.nightlyCents)} × {price.nights} nights × {roomsCount} room(s)</dt>
-                  <dd>{formatMoney(price.subtotalCents)}</dd>
+                  <dd>{formatMoney(price.subtotalCents + price.losDiscountCents)}</dd>
                 </div>
+                {price.losDiscountCents > 0 ? (
+                  <div className="flex justify-between text-success">
+                    <dt>{price.losLabel ?? losTierForNights(price.nights)?.label ?? "Long-stay discount"}</dt>
+                    <dd>−{formatMoney(price.losDiscountCents)}</dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between">
                   <dt className="text-text-secondary">Taxes & fees (12%)</dt>
                   <dd>{formatMoney(price.taxesCents)}</dd>
