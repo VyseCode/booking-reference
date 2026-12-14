@@ -18,6 +18,11 @@ interface EnrichedBooking extends BookingDTO {
   roomName: string;
   cancellationPolicy: "free" | "partial" | "none";
   reviewScore: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+  houseRules?: string[];
+  arrivalInstructions?: string;
+  quietHours?: string;
 }
 
 function statusBadge(status: string) {
@@ -165,6 +170,20 @@ export default function TripsPage() {
               <p className="mt-2 text-[13px] text-text-secondary">
                 Refund issued (simulated): <strong>{formatMoney(booking.refundCents)}</strong>
               </p>
+            ) : null}
+            {booking.status !== "cancelled" ? (
+              <div className="mt-3 rounded-md bg-bg-subtle p-3 text-[13px] text-text-secondary">
+                <p className="font-semibold text-text-primary">
+                  Arrival · check-in from {booking.checkInTime ?? "15:00"} · check-out until {booking.checkOutTime ?? "11:00"}
+                  {booking.quietHours ? ` · quiet hours ${booking.quietHours}` : ""}
+                </p>
+                {booking.arrivalInstructions ? <p className="mt-1 leading-relaxed">{booking.arrivalInstructions}</p> : null}
+                {booking.houseRules && booking.houseRules.length ? (
+                  <p className="mt-1">
+                    <span className="font-semibold text-text-primary">House rules:</span> {booking.houseRules.join(" · ")}
+                  </p>
+                ) : null}
+              </div>
             ) : null}
             <div className="mt-3 flex flex-wrap gap-2">
               {booking.status === "confirmed" ? (

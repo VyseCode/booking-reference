@@ -28,6 +28,11 @@ export default function NewPropertyPage() {
   const [stars, setStars] = useState(4);
   const [amenities, setAmenities] = useState<string[]>(["wifi"]);
   const [gradient, setGradient] = useState(GRADIENTS[0]);
+  const [checkInTime, setCheckInTime] = useState("15:00");
+  const [checkOutTime, setCheckOutTime] = useState("11:00");
+  const [houseRulesText, setHouseRulesText] = useState("");
+  const [arrivalInstructions, setArrivalInstructions] = useState("");
+  const [quietHours, setQuietHours] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -48,6 +53,11 @@ export default function NewPropertyPage() {
           stars,
           amenities,
           gradient,
+          checkInTime,
+          checkOutTime,
+          houseRules: houseRulesText.split("\n").map((r) => r.trim()).filter(Boolean),
+          arrivalInstructions: arrivalInstructions.trim(),
+          quietHours: quietHours.trim(),
         }),
       });
       router.push(`/partner/properties/${property.id}`);
@@ -97,6 +107,28 @@ export default function NewPropertyPage() {
           <Field label="Description" htmlFor="p-desc" required hint="At least 20 characters — sell the experience.">
             <Textarea id="p-desc" value={description} onChange={(e) => setDescription(e.target.value)} required />
           </Field>
+          <fieldset>
+            <legend className="text-sm font-semibold">Arrival & house rules</legend>
+            <div className="mt-2 grid gap-4 sm:grid-cols-2">
+              <Field label="Check-in from (HH:MM)" htmlFor="p-checkin" hint="24-hour clock, e.g. 15:00">
+                <Input id="p-checkin" type="time" value={checkInTime} onChange={(e) => setCheckInTime(e.target.value)} />
+              </Field>
+              <Field label="Check-out until (HH:MM)" htmlFor="p-checkout" hint="24-hour clock, e.g. 11:00">
+                <Input id="p-checkout" type="time" value={checkOutTime} onChange={(e) => setCheckOutTime(e.target.value)} />
+              </Field>
+            </div>
+            <div className="mt-4 flex flex-col gap-4">
+              <Field label="House rules (one per line)" htmlFor="p-rules" hint="Up to 12 rules, e.g. “No smoking indoors”.">
+                <Textarea id="p-rules" value={houseRulesText} onChange={(e) => setHouseRulesText(e.target.value)} placeholder={"No smoking indoors\nQuiet hours after 22:00"} />
+              </Field>
+              <Field label="Arrival instructions" htmlFor="p-arrival" hint="Lockbox, reception desk, parking — anything guests need to find you.">
+                <Textarea id="p-arrival" value={arrivalInstructions} onChange={(e) => setArrivalInstructions(e.target.value)} />
+              </Field>
+              <Field label="Quiet hours (optional)" htmlFor="p-quiet" hint="e.g. 22:00–07:00">
+                <Input id="p-quiet" value={quietHours} onChange={(e) => setQuietHours(e.target.value)} placeholder="22:00–07:00" />
+              </Field>
+            </div>
+          </fieldset>
           <fieldset>
             <legend className="text-sm font-semibold">Facilities</legend>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">

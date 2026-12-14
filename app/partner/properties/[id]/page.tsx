@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { apiFetch, apiErrorMessage } from "@/lib/api-client";
 import { formatMoney } from "@/lib/domain/pricing";
 import type { PropertyDTO, RoomDTO } from "@/lib/domain/types";
-import { Badge, Button, Card, Divider, EmptyState, ErrorState, Field, Input, Modal, Select, Skeleton, Toast } from "@/components/ui";
+import { Badge, Button, Card, Divider, EmptyState, ErrorState, Field, Input, Modal, Select, Skeleton, Textarea, Toast } from "@/components/ui";
 import { BedIcon, ChevronLeftIcon, EditIcon, EyeIcon, PlusIcon, TrashIcon, UsersIcon } from "@/components/icons";
 import { PropertyGradient } from "@/components/PropertyCard";
 import { AMENITY_LABELS } from "@/lib/utils";
@@ -43,6 +43,10 @@ export default function PartnerPropertyPage() {
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const [policiesOpen, setPoliciesOpen] = useState(false);
+  const [policyForm, setPolicyForm] = useState({ checkInTime: "15:00", checkOutTime: "11:00", houseRulesText: "", arrivalInstructions: "", quietHours: "" });
+  const [policyError, setPolicyError] = useState("");
+  const [policyBusy, setPolicyBusy] = useState(false);
   const [editingRoom, setEditingRoom] = useState<RoomDTO | null>(null);
   const [form, setForm] = useState<RoomForm>(EMPTY_FORM);
   const [formError, setFormError] = useState("");
@@ -118,6 +122,44 @@ export default function PartnerPropertyPage() {
     }
   }
 
+  function openPolicies() {
+    if (!property) return;
+    setPolicyForm({
+      checkInTime: property.checkInTime,
+      checkOutTime: property.checkOutTime,
+      houseRulesText: property.houseRules.join("\n"),
+      arrivalInstructions: property.arrivalInstructions,
+      quietHours: property.quietHours,
+    });
+    setPolicyError("");
+    setPoliciesOpen(true);
+  }
+
+  async function savePolicies(e: React.FormEvent) {
+    e.preventDefault();
+    setPolicyError("");
+    setPolicyBusy(true);
+    try {
+      await apiFetch(`/api/partner/properties/${propertyId}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          checkInTime: policyForm.checkInTime,
+          checkOutTime: policyForm.checkOutTime,
+          houseRules: policyForm.houseRulesText.split("\n").map((r) => r.trim()).filter(Boolean),
+          arrivalInstructions: policyForm.arrivalInstructions.trim(),
+          quietHours: policyForm.quietHours.trim(),
+        }),
+      });
+      setToast("Arrival policies updated — travelers see them on the listing and in My trips.");
+      setPoliciesOpen(false);
+      await load();
+    } catch (err) {
+      setPolicyError(apiErrorMessage(err));
+    } finally {
+      setPolicyBusy(false);
+    }
+  }
+
   async function deleteRoom(room: RoomDTO) {
     if (!window.confirm(`Delete room "${room.name}"? Existing bookings keep their snapshot.`)) return;
     try {
@@ -153,6 +195,7 @@ export default function PartnerPropertyPage() {
           <p className="text-sm text-text-secondary">{property.address}, {property.city}, {property.country}</p>
         </div>
         <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={openPolicies}><EditIcon size={14} /> Arrival & rules</Button>
           <Link href={`/properties/${property.id}`}>
             <Button variant="secondary" size="sm"><EyeIcon size={14} /> View listing</Button>
           </Link>
@@ -169,6 +212,16 @@ export default function PartnerPropertyPage() {
               <Badge key={a} tone="neutral">{AMENITY_LABELS[a] ?? a}</Badge>
             ))}
           </div>
+          <p className="mt-3 text-[13px] text-text-secondary">
+            <span className="font-semibold text-text-primary">Check-in from {property.checkInTime}</span> · check-out until {property.checkOutTime}
+            {property.quietHours ? ` · quiet hours ${property.quietHours}` : ""}
+          </p>
+          {property.houseRules.length ? (
+            <p className="mt-1 text-[13px] text-text-secondary">
+              <span className="font-semibold text-text-primary">House rules:</span> {property.houseRules.join(" · ")}
+            </p>
+          ) : null}
+          {property.arrivalInstructions ? <p className="mt-1 text-[13px] text-text-secondary">{property.arrivalInstructions}</p> : null}
         </div>
       </Card>
 
@@ -214,6 +267,34 @@ export default function PartnerPropertyPage() {
           ))}
         </div>
       )}
+
+      <Modal open={policiesOpen} onClose={() => setPoliciesOpen(false)} title="Arrival & house rules" wide>
+        <form onSubmit={savePolicies} className="flex flex-col gap-4" noValidate>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Check-in from (HH:MM)" htmlFor="pol-checkin" hint="24-hour clock, e.g. 15:00">
+              <Input id="pol-checkin" type="time" value={policyForm.checkInTime} onChange={(e) => setPolicyForm({ ...policyForm, checkInTime: e.target.value })} />
+            </Field>
+            <Field label="Check-out until (HH:MM)" htmlFor="pol-checkout" hint="24-hour clock, e.g. 11:00">
+              <Input id="pol-checkout" type="time" value={policyForm.checkOutTime} onChange={(e) => setPolicyForm({ ...policyForm, checkOutTime: e.target.value })} />
+            </Field>
+          </div>
+          <Field label="House rules (one per line)" htmlFor="pol-rules" hint="Up to 12 rules.">
+            <Textarea id="pol-rules" value={policyForm.houseRulesText} onChange={(e) => setPolicyForm({ ...policyForm, houseRulesText: e.target.value })} />
+          </Field>
+          <Field label="Arrival instructions" htmlFor="pol-arrival" hint="Lockbox, reception desk, parking…">
+            <Textarea id="pol-arrival" value={policyForm.arrivalInstructions} onChange={(e) => setPolicyForm({ ...policyForm, arrivalInstructions: e.target.value })} />
+          </Field>
+          <Field label="Quiet hours (optional)" htmlFor="pol-quiet" hint="e.g. 22:00–07:00">
+            <Input id="pol-quiet" value={policyForm.quietHours} onChange={(e) => setPolicyForm({ ...policyForm, quietHours: e.target.value })} placeholder="22:00–07:00" />
+          </Field>
+          {policyError ? <p role="alert" className="text-sm font-medium text-danger">{policyError}</p> : null}
+          <Divider />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setPoliciesOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="accent" loading={policyBusy}>Save policies</Button>
+          </div>
+        </form>
+      </Modal>
 
       <Modal open={roomModalOpen} onClose={() => setRoomModalOpen(false)} title={editingRoom ? "Edit room" : "Add room"} wide>
         <form onSubmit={saveRoom} className="flex flex-col gap-4" noValidate>

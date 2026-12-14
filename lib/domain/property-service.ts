@@ -23,6 +23,11 @@ export function toPropertyDTO(p: PropertyDoc): PropertyDTO {
     lng: p.lng ?? undefined,
     reviewScore: p.reviewScore ?? 0,
     reviewCount: p.reviewCount ?? 0,
+    checkInTime: p.checkInTime ?? "15:00",
+    checkOutTime: p.checkOutTime ?? "11:00",
+    houseRules: p.houseRules ?? [],
+    arrivalInstructions: p.arrivalInstructions ?? "",
+    quietHours: p.quietHours ?? "",
     ownerId: String(p.ownerId),
     createdAt: p.createdAt.toISOString(),
   };
@@ -98,7 +103,7 @@ export async function searchProperties(params: SearchParams): Promise<{
 
   // Candidate fetch (bounded): properties are a small catalog; price/availability applied in-memory.
   const candidates = (await Property.find(filter)
-    .select("name type city country address description stars amenities gradient lat lng reviewScore reviewCount ownerId createdAt")
+    .select("name type city country address description stars amenities gradient lat lng reviewScore reviewCount checkInTime checkOutTime houseRules arrivalInstructions quietHours ownerId createdAt")
     .lean()) as PropertyDoc[];
   if (!candidates.length) {
     return { items: [], total: 0, page: params.page, limit: params.limit, totalPages: 1 };
@@ -329,6 +334,11 @@ export async function createProperty(
     gradient?: string;
     lat?: number;
     lng?: number;
+    checkInTime?: string;
+    checkOutTime?: string;
+    houseRules?: string[];
+    arrivalInstructions?: string;
+    quietHours?: string;
   },
 ): Promise<PropertyDTO> {
   await connectDB();
@@ -352,6 +362,11 @@ export async function updateProperty(
     gradient: string;
     lat: number;
     lng: number;
+    checkInTime: string;
+    checkOutTime: string;
+    houseRules: string[];
+    arrivalInstructions: string;
+    quietHours: string;
   }>,
 ): Promise<PropertyDTO> {
   await connectDB();

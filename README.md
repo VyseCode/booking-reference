@@ -11,6 +11,7 @@ A Booking.com-style stay-booking product: dark-blue header, big destination/date
 - Search by destination text, check-in/check-out dates, guests and rooms, with real per-night availability
 - Filters: property type, price range, star rating, review score, amenities, free cancellation; sort by recommended/price/rating/stars; clamped pagination
 - Property detail: gradient gallery, amenities, check-in/out policies, guest reviews with category averages
+- Arrival guidance: structured check-in/check-out times (HH:MM), house rules, arrival instructions and quiet hours per property — set by partners, shown in a "Good to know" section on the detail page and on trips/confirmation for the booked stay
 - Rooms with capacity, beds, size, nightly price, units, breakfast flag and cancellation policy
 - Booking flow: guest details → simulated payment (test cards) → confirmation code; taxes (12%) and service fee (2.5%) computed server-side in integer cents; client-supplied prices rejected
 - Per-night overlap/sold-out guard (409 when a room type is full for any night; back-to-back stays allowed)
@@ -66,7 +67,7 @@ npm run build && npm run start
 
 ## Demo accounts
 
-Seeded counts: 4 users · 22 properties · 66 rooms · 8 bookings · 5 reviews · 2 wishlist entries · 1 itinerary.
+Seeded counts: 4 users · 22 properties · 66 rooms · 8 bookings · 5 reviews · 2 wishlist entries · 1 itinerary. All seeded properties carry fictional arrival policies (check-in/out times, house rules, arrival instructions).
 
 | Email | Password | Role | Try first |
 |---|---|---|---|
@@ -132,7 +133,7 @@ Simulated (behind adapters, labeled in UI): payments (`lib/adapters/payment.ts` 
 
 - Search loads the filtered candidate set and applies price/availability in memory (bounded catalog); at 10× catalog size this should move to aggregation pipelines with the same indexes.
 - No realtime: availability is checked at search/booking time; two simultaneous checkouts for the last unit can race (no transactional lock) — the per-night guard still rejects the loser with 409 on write in practice for sequential requests.
-- Dates are date-granular (YYYY-MM-DD, UTC); no timezones, check-in times are display-only.
+- Dates are date-granular (YYYY-MM-DD, UTC); no timezones — check-in/out times are display-only HH:MM strings with no conversion.
 - Loyalty tiers never expire and completed status is seeded/manual (no nightly job flips confirmed → completed).
 - No password reset, email verification, or account deletion; no i18n/currency switching (USD only).
 - Partner analytics are gross booked value only — no occupancy charts, payouts, or messaging.

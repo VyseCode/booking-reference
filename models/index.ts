@@ -39,6 +39,12 @@ const propertySchema = new Schema(
     lng: { type: Number, min: -180, max: 180 },
     reviewScore: { type: Number, default: 0, min: 0, max: 10 },
     reviewCount: { type: Number, default: 0, min: 0 },
+    // Arrival policies (issue #6): display-only HH:MM strings, no timezone conversion.
+    checkInTime: { type: String, trim: true, maxlength: 5, default: "15:00" },
+    checkOutTime: { type: String, trim: true, maxlength: 5, default: "11:00" },
+    houseRules: { type: [String], default: [] },
+    arrivalInstructions: { type: String, trim: true, maxlength: 2000, default: "" },
+    quietHours: { type: String, trim: true, maxlength: 20, default: "" },
     seedKey: { type: String, unique: true, sparse: true },
   },
   { timestamps: true, strict: true },
